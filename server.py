@@ -1,0 +1,111 @@
+import selectors
+import socket
+import sys
+import types
+from typing import Optional
+from command_processing import command_parser, initialize_storage
+
+sel = selectors.DefaultSelector()
+
+def close_connection(sock: socket.socket, data: types.SimpleNamespace) -> None:
+    """Unregister and close a client connection."""
+    try:
+        sel.unregister(sock)
+    except KeyError:
+        pass
+    sock.close()
+    print(f"Closing connection to {data.addr}")
+
+def accept_wrapper(sock: socket.socket) -> None:
+    """Accept one ready client and register it with the selector."""
+    try:
+        conn, addr = sock.accept()
+    except BlockingIOError:
+        return
+
+    print(f"Accepted connection from {addr}")
+    conn.setblocking(False)
+    data = types.SimpleNamespace(addr=addr, inb=b"", outb=b"")
+    sel.register(conn, selectors.EVENT_READ, data=data)
+
+def service_connection(key: selectors.SelectorKey, mask: int) -> None:
+    """Read from and write to a client connection when it is ready."""
+    sock = key.fileobj
+    data = key.data
+
+    if mask & selectors.EVENT_READ:
+        try:
+            recv_data = sock.recv(1024)
+        except (ConnectionResetError, OSError):
+            close_connection(sock, data)
+            return
+
+        if not recv_data:
+            close_connection(sock, data)
+            return
+
+        command_parser(recv_data)
+        data.inb += recv_data
+        data.outb += data.inb
+        data.inb = b""
+        sel.modify(sock, selectors.EVENT_READ | selectors.EVENT_WRITE, data=data)
+
+    if mask & selectors.EVENT_WRITE and data.outb:
+        try:
+            sent = sock.send(data.outb)
+        except (ConnectionResetError, OSError):
+            close_connection(sock, data)
+            return
+
+        data.outb = data.outb[sent:]
+        if not data.outb:
+            sel.modify(sock, selectors.EVENT_READ, data=data)
+
+def serve(host: str, port: int) -> None:
+    """Run the server until interrupted."""
+    initialize_storage()
+    lsock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    lsock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    lsock.bind((host, port))
+    lsock.listen()
+    lsock.setblocking(False)
+    sel.register(lsock, selectors.EVENT_READ, data=None)
+
+    print(f"Listening on {lsock.getsockname()}")
+    try:
+        while True:
+            for key, mask in sel.select(timeout=None):
+                if key.data is None:
+                    accept_wrapper(key.fileobj)
+                else:
+                    service_connection(key, mask)
+    except KeyboardInterrupt:
+        print("Caught keyboard interrupt, exiting")
+    finally:
+        sel.unregister(lsock)
+        lsock.close()
+
+        for key in sel.get_map().values():
+            close_connection(key.fileobj, key.data)
+
+def main(argv: Optional[list[str]] = None) -> int:
+    """Parse command-line arguments and start the server."""
+    args = sys.argv[1:] if argv is None else argv
+    if len(args) != 2:
+        print(f"Usage: {sys.argv[0]} <host> <port>", file=sys.stderr)
+        return 2
+
+    try:
+        port = int(args[1])
+    except ValueError:
+        print(f"Invalid port: {args[1]!r}", file=sys.stderr)
+        return 2
+
+    if not 0 <= port <= 65535:
+        print(f"Invalid port: {port}; expected a value from 0 to 65535", file=sys.stderr)
+        return 2
+
+    serve(args[0], port)
+    return 0
+
+main(["192.168.1.43", "8000"])
