@@ -5,28 +5,30 @@ from typing import Optional, Sequence
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
-DEFAULT_MESSAGE = "DEL name Chellappan"
+DEFAULT_MESSAGE = b"*2\r\n$3\r\nGET\r\n$4\r\nname\r\n"
 DEFAULT_TIMEOUT = 5.0
 
 def send_message(
     host: str,
     port: int,
-    message: str,
+    message: bytes,
     timeout: float = DEFAULT_TIMEOUT,
 ) -> bytes:
-    """Send one UTF-8 message and return the complete echoed response."""
-    payload = message.encode("utf-8")
     with socket.create_connection((host, port), timeout=timeout) as client:
-        client.sendall(payload)
+        client.settimeout(timeout)
+        client.sendall(message)
 
         response = bytearray()
-        while len(response) < len(payload):
-            chunk = client.recv(min(4096, len(payload) - len(response)))
+        while True:
+            chunk = client.recv(4096)
             if not chunk:
-                raise ConnectionError(
-                    "The server closed the connection before sending the full response"
-                )
+                break
+
             response.extend(chunk)
+
+            # Temporary: simple strings and errors end with CRLF.
+            if response.endswith(b"\r\n"):
+                break
 
     return bytes(response)
 

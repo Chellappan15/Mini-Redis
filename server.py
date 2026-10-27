@@ -3,7 +3,8 @@ import socket
 import sys
 import types
 from typing import Optional
-from command_processing import command_parser, initialize_storage
+from resp2_parser import command_parser
+from commands import execute_commands, initialize_storage
 
 sel = selectors.DefaultSelector()
 
@@ -44,15 +45,26 @@ def service_connection(key: selectors.SelectorKey, mask: int) -> None:
             close_connection(sock, data)
             return
 
-        command_parser(recv_data)
         data.inb += recv_data
-        data.outb += data.inb
-        data.inb = b""
-        sel.modify(sock, selectors.EVENT_READ | selectors.EVENT_WRITE, data=data)
+
+        result = command_parser(data.inb)
+        print("Received:", repr(data.inb))
+        print("Parsed:", result)
+        if result is None:
+            # Command is incomplete.
+            # Keep data.inb and wait for more bytes.
+            pass
+        else:
+            # Complete command: execute it.
+            result = execute_commands(result)
+            data.outb += result
+            data.inb = b""
+            sel.modify(sock, selectors.EVENT_READ | selectors.EVENT_WRITE, data=data)
 
     if mask & selectors.EVENT_WRITE and data.outb:
         try:
             sent = sock.send(data.outb)
+            print(f"Sent {sent} bytes: {data.outb[:sent]!r}")
         except (ConnectionResetError, OSError):
             close_connection(sock, data)
             return

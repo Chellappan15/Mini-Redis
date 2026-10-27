@@ -1,0 +1,57 @@
+from storage import Strings
+
+data = None
+def initialize_storage():
+    global data
+    data = Strings()
+
+def ping() -> bytes:
+    return b"+PONG\r\n"
+
+def set_variable(commands: list[bytes]) -> bytes:
+    try:
+        data.strings(b"SET", commands[1], commands[2])
+        return b"+OK\r\n"
+    except (IndexError, TypeError):
+        return b"-ERR wrong number of arguments for 'set' command\r\n"
+
+def get_variable(commands: list[bytes]) -> bytes:
+    try:
+        result = data.strings(b"GET", commands[1])
+
+        if result is None:
+            return b"$-1\r\n"
+
+        return b"$" + str(len(result)).encode() + b"\r\n" + result + b"\r\n"
+    except (IndexError, TypeError):
+        return b"-ERR wrong number of arguments for 'get' command\r\n"
+
+def del_variable(commands: list[bytes]) -> bytes:
+    try:
+        result = data.strings(b"DEL", commands[1])
+        return b":" + str(result).encode() + b"\r\n"
+    except (IndexError, TypeError):
+        return b"-ERR wrong number of arguments for 'del' command\r\n"
+
+def execute_commands(data: list[bytes]):
+    if not data:
+        return b"-ERR empty command\r\n"
+
+    command = data[0].upper()
+
+    possible_commands = {
+        b"PING": ping,
+        b"SET": set_variable,
+        b"DEL": del_variable,
+        b"GET": get_variable,
+    }
+
+    handler = possible_commands.get(command)
+
+    if handler is None:
+        return b"-ERR unknown command\r\n"
+
+    result = handler(data) if command != b"PING" else handler()
+
+    print(result)
+    return result
