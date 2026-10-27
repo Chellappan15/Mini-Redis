@@ -1,9 +1,9 @@
-from storage import Strings
+from storage import Time_To_Live
 
 data = None
 def initialize_storage():
     global data
-    data = Strings()
+    data = Time_To_Live()
 
 def ping() -> bytes:
     return b"+PONG\r\n"
