@@ -33,6 +33,35 @@ def del_variable(commands: list[bytes]) -> bytes:
     except (IndexError, TypeError):
         return b"-ERR wrong number of arguments for 'del' command\r\n"
 
+def expire_variable(commands: list[bytes]) -> bytes:
+    try:
+        result = data.ttl_creator(commands[1], commands[2])
+        result = result if isinstance(result, bytes) else str(result).encode()
+        return b":" + result + b"\r\n"
+    except (IndexError, TypeError, ValueError):
+        return b"-ERR wrong number of arguments for 'expire' command\r\n"
+
+def ttl_variable(commands: list[bytes]) -> bytes:
+    try:
+        result = data.get_ttl(commands[1])
+        return b":" + result + b"\r\n"
+    except (IndexError, TypeError):
+        return b"-ERR wrong number of arguments for 'ttl' command\r\n"
+
+def pttl_variable(commands: list[bytes]) -> bytes:
+    try:
+        result = data.get_ttl_in_milliseconds(commands[1])
+        return b":" + result + b"\r\n"
+    except (IndexError, TypeError):
+        return b"-ERR wrong number of arguments for 'pttl' command\r\n"
+
+def persist_variable(commands: list[bytes]) -> bytes:
+    try:
+        result = data.delete_ttl(commands[1])
+        return b":" + result + b"\r\n"
+    except (IndexError, TypeError):
+        return b"-ERR wrong number of arguments for 'persist' command\r\n"
+
 def execute_commands(data: list[bytes]):
     if not data:
         return b"-ERR empty command\r\n"
@@ -44,6 +73,10 @@ def execute_commands(data: list[bytes]):
         b"SET": set_variable,
         b"DEL": del_variable,
         b"GET": get_variable,
+        b"EXPIRE": expire_variable,
+        b"TTL": ttl_variable,
+        b"PTTL": pttl_variable,
+        b"PERSIST": persist_variable,
     }
 
     handler = possible_commands.get(command)

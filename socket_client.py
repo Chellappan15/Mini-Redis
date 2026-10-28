@@ -5,7 +5,21 @@ from typing import Optional, Sequence
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
-DEFAULT_MESSAGE = b"*2\r\n$3\r\nGET\r\n$4\r\nname\r\n"
+PING = b"*1\r\n$4\r\nPING\r\n"
+
+SET = b"*3\r\n$3\r\nSET\r\n$7\r\nsession\r\n$3\r\nabc\r\n"
+
+GET = b"*2\r\n$3\r\nGET\r\n$7\r\nsession\r\n"
+
+DEL = b"*2\r\n$3\r\nDEL\r\n$7\r\nsession\r\n"
+
+EXPIRE = b"*3\r\n$6\r\nEXPIRE\r\n$7\r\nsession\r\n$2\r\n30\r\n"
+
+TTL = b"*2\r\n$3\r\nTTL\r\n$7\r\nsession\r\n"
+
+PTTL = b"*2\r\n$4\r\nPTTL\r\n$7\r\nsession\r\n"
+
+PERSIST = b"*2\r\n$7\r\nPERSIST\r\n$7\r\nsession\r\n"
 DEFAULT_TIMEOUT = 5.0
 
 def send_message(
@@ -36,7 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("host", nargs="?", default=DEFAULT_HOST)
     parser.add_argument("port", nargs="?", type=int, default=DEFAULT_PORT)
-    parser.add_argument("message", nargs="?", default=DEFAULT_MESSAGE)
+    parser.add_argument("message", nargs="?", default=GET)
     parser.add_argument(
         "--timeout",
         type=float,
