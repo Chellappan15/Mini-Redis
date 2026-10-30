@@ -1,4 +1,5 @@
 from storage import Time_To_Live
+from persistence.aof import Append_Only_File
 
 data = None
 def initialize_storage():
@@ -11,6 +12,7 @@ def ping() -> bytes:
 def set_variable(commands: list[bytes]) -> bytes:
     try:
         data.strings(b"SET", commands[1], commands[2])
+        Append_Only_File(commands)
         return b"+OK\r\n"
     except (IndexError, TypeError):
         return b"-ERR wrong number of arguments for 'set' command\r\n"
@@ -21,14 +23,15 @@ def get_variable(commands: list[bytes]) -> bytes:
 
         if result is None:
             return b"$-1\r\n"
-
-        return b"$" + str(len(result)).encode() + b"\r\n" + result + b"\r\n"
+        Append_Only_File(commands)
+        return b"$" + str(len(result)).encode() + b"\r\n" + result + b"\r\n \n"
     except (IndexError, TypeError):
         return b"-ERR wrong number of arguments for 'get' command\r\n"
 
 def del_variable(commands: list[bytes]) -> bytes:
     try:
         result = data.strings(b"DEL", commands[1])
+        Append_Only_File(commands)
         return b":" + str(result).encode() + b"\r\n"
     except (IndexError, TypeError):
         return b"-ERR wrong number of arguments for 'del' command\r\n"
@@ -37,6 +40,7 @@ def expire_variable(commands: list[bytes]) -> bytes:
     try:
         result = data.ttl_creator(commands[1], commands[2])
         result = result if isinstance(result, bytes) else str(result).encode()
+        Append_Only_File(commands)
         return b":" + result + b"\r\n"
     except (IndexError, TypeError, ValueError):
         return b"-ERR wrong number of arguments for 'expire' command\r\n"
@@ -44,6 +48,7 @@ def expire_variable(commands: list[bytes]) -> bytes:
 def ttl_variable(commands: list[bytes]) -> bytes:
     try:
         result = data.get_ttl(commands[1])
+        Append_Only_File(commands)
         return b":" + result + b"\r\n"
     except (IndexError, TypeError):
         return b"-ERR wrong number of arguments for 'ttl' command\r\n"
@@ -51,6 +56,7 @@ def ttl_variable(commands: list[bytes]) -> bytes:
 def pttl_variable(commands: list[bytes]) -> bytes:
     try:
         result = data.get_ttl_in_milliseconds(commands[1])
+        Append_Only_File(commands)
         return b":" + result + b"\r\n"
     except (IndexError, TypeError):
         return b"-ERR wrong number of arguments for 'pttl' command\r\n"
@@ -58,13 +64,17 @@ def pttl_variable(commands: list[bytes]) -> bytes:
 def persist_variable(commands: list[bytes]) -> bytes:
     try:
         result = data.delete_ttl(commands[1])
+        Append_Only_File(commands)
         return b":" + result + b"\r\n"
     except (IndexError, TypeError):
         return b"-ERR wrong number of arguments for 'persist' command\r\n"
 
-def execute_commands(data: list[bytes]):
+def execute_commands(data: list[bytes] | str):
     if not data:
         return b"-ERR empty command\r\n"
+
+    if isinstance(data, str):
+        data = [command.encode() for command in data.split(" ")]
 
     command = data[0].upper()
 

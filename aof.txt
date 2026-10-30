@@ -1,0 +1,5 @@
+SET session abc
+SET name abc
+SET session abc
+SET name abc
+GET session
