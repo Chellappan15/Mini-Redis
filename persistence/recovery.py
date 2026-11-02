@@ -9,8 +9,9 @@ def recover_data():
                 return
             data = data.split("\n")
 
-            for commands in data:
-                execute_commands(commands)
+            for command in data:
+                if command.strip():
+                    execute_commands(command, persist=False)
 
             print("Recovery complete")
             # return 1

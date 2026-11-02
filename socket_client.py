@@ -22,14 +22,14 @@ from client_buffer import Client_Buffer
 
 async def main():
     reader, writer = await asyncio.open_connection(
-        host="192.168.0.4",
+        host="192.168.0.7",
         port=8001
     )
 
     try:
         print("Connected to server")
 
-        writer.write(SET)
+        writer.write(GET)
         await writer.drain()
         print("Sent command")
 

@@ -1,3 +1,4 @@
+import random
 import time
 
 class Strings:
@@ -9,6 +10,32 @@ class Strings:
 
     def get_variables(self) -> dict[bytes, bytes]:
         return self._strings.copy()
+
+    def exists(self, variable: bytes) -> bool:
+        return self.get_variable(variable) is not None
+
+    def keys(self) -> list[bytes]:
+        return list(self.get_variables())
+
+    def dbsize(self) -> int:
+        return len(self.get_variables())
+
+    def flushdb(self) -> None:
+        self._strings.clear()
+
+    def rename(self, old: bytes, new: bytes) -> bool:
+        if old == new:
+            return self.exists(old)
+        value = self.get_variable(old)
+        if value is None:
+            return False
+        self._strings[new] = value
+        del self._strings[old]
+        return True
+
+    def randomkey(self) -> bytes | None:
+        variables = self.keys()
+        return random.choice(variables) if variables else None
 
     def strings(
         self,
@@ -55,6 +82,26 @@ class Time_To_Live(Strings):
             self._expire_if_needed(variable)
 
         return super().get_variables()
+
+    def flushdb(self) -> None:
+        super().flushdb()
+        self._destruct_strings.clear()
+
+    def rename(self, old: bytes, new: bytes) -> bool:
+        self._expire_if_needed(old)
+        self._expire_if_needed(new)
+        value = self.get_variable(old)
+        if value is None:
+            return False
+
+        self._strings[new] = value
+        if old in self._destruct_strings:
+            self._destruct_strings[new] = self._destruct_strings[old]
+        else:
+            self._clear_ttl(new)
+        del self._strings[old]
+        self._clear_ttl(old)
+        return True
 
     def strings(
         self,
