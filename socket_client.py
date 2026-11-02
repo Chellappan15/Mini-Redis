@@ -15,6 +15,18 @@ TTL = b"*2\r\n$3\r\nTTL\r\n$7\r\nsession\r\n"
 PTTL = b"*2\r\n$4\r\nPTTL\r\n$7\r\nsession\r\n"
 
 PERSIST = b"*2\r\n$7\r\nPERSIST\r\n$7\r\nsession\r\n"
+
+# SCAN = b"*2\r\n$4\r\nSCAN\r\n$1\r\n0\r\n"
+
+SCAN = (
+    b"*6\r\n"
+    b"$4\r\nSCAN\r\n"
+    b"$1\r\n0\r\n"
+    b"$5\r\nMATCH\r\n"
+    b"$7\r\nsession\r\n"
+    b"$5\r\nCOUNT\r\n"
+    b"$2\r\n10\r\n"
+)
 DEFAULT_TIMEOUT = 300
 
 import asyncio
