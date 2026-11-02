@@ -1,5 +1,1 @@
-SET session abc
 SET name abc
-GET session
-GET session
-GET session

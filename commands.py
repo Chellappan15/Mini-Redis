@@ -1,5 +1,5 @@
 from storage import Time_To_Live
-from persistence.aof import Append_Only_File
+from persistence.aof import Append_Only_File, compaction
 import fnmatch
 
 data = None
@@ -7,7 +7,11 @@ def initialize_storage():
     global data
     data = Time_To_Live()
 
+def compaction_handler():
+    compaction(data._strings)
+
 def ping() -> bytes:
+    compaction_handler()
     return b"+PONG\r\n"
 
 def set_variable(commands: list[bytes], persist: bool = True) -> bytes:

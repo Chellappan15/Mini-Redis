@@ -41,7 +41,7 @@ async def main():
     try:
         print("Connected to server")
 
-        writer.write(GET)
+        writer.write(DEL)
         await writer.drain()
         print("Sent command")
 

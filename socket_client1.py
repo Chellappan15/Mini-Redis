@@ -29,7 +29,7 @@ async def main():
     try:
         print("Connected to server")
 
-        writer.write(GET)
+        writer.write(PING)
         await writer.drain()
         print("Sent command")
 
