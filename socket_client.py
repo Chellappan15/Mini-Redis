@@ -16,6 +16,8 @@ PTTL = b"*2\r\n$4\r\nPTTL\r\n$7\r\nsession\r\n"
 
 PERSIST = b"*2\r\n$7\r\nPERSIST\r\n$7\r\nsession\r\n"
 
+HSET = b"*6\r\n$4\r\nHSET\r\n$7\r\nuser:42\r\n$4\r\nname\r\n$4\r\nArun\r\n$3\r\nage\r\n$2\r\n25\r\n"
+
 # SCAN = b"*2\r\n$4\r\nSCAN\r\n$1\r\n0\r\n"
 
 SCAN = (
@@ -34,14 +36,14 @@ from client_buffer import Client_Buffer
 
 async def main():
     reader, writer = await asyncio.open_connection(
-        host="192.168.0.7",
+        host="192.168.0.4",
         port=8001
     )
 
     try:
         print("Connected to server")
 
-        writer.write(DEL)
+        writer.write(HSET)
         await writer.drain()
         print("Sent command")
 

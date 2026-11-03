@@ -40,6 +40,26 @@ replays the AOF to rebuild the in-memory dataset.
 | `FLUSHDB` | Deletes all keys in the database |
 | `RENAME old new` | Renames a key |
 | `RANDOMKEY` | Returns a random key |
+| `HSET key field value [field value ...]` | Sets one or more hash fields |
+| `HGET key field` | Reads a hash field |
+| `HMGET key field [field ...]` | Reads multiple hash fields |
+| `HGETALL key` | Returns all hash fields and values |
+| `HEXISTS key field` | Checks whether a hash field exists |
+| `HDEL key field [field ...]` | Deletes hash fields |
+| `HLEN key` | Returns the number of fields in a hash |
+| `HKEYS key` | Returns all fields in a hash |
+| `HVALS key` | Returns all values in a hash |
+| `LPUSH key value [value ...]` | Adds values to the left side of a list |
+| `RPUSH key value [value ...]` | Adds values to the right side of a list |
+| `LPOP key [count]` | Removes values from the left side of a list |
+| `RPOP key [count]` | Removes values from the right side of a list |
+| `LRANGE key start stop` | Returns a range of list values |
+| `LLEN key` | Returns the length of a list |
+| `SADD key member [member ...]` | Adds members to a set |
+| `SREM key member [member ...]` | Removes members from a set |
+| `SISMEMBER key member` | Checks whether a member belongs to a set |
+| `SMEMBERS key` | Returns all set members |
+| `SCARD key` | Returns the cardinality of a set |
 
 Commands and responses use bytes internally so that the server can preserve
 the wire-level RESP2 representation.
@@ -61,8 +81,11 @@ which allows requests to be received across multiple network reads.
 
 ### Command execution
 
-[`commands.py`](./commands.py) maps command names to handlers. Handlers operate
-on the shared storage instance and return Redis-style RESP2 responses.
+[`commands.py`](./commands.py) provides the public command dispatcher.
+Data-type-specific handlers live under [`command_handlers/`](./command_handlers/):
+string/keyspace, hash, list, and set handlers are separated into their own
+modules. Handlers operate on the shared storage instance and return Redis-style
+RESP2 responses.
 
 Command execution has a persistence switch. Client commands use the default
 behavior and are written to the AOF. Commands replayed during startup recovery
@@ -71,9 +94,12 @@ same file again.
 
 ### Storage and expiration
 
-[`storage.py`](./storage.py) stores byte strings in memory. `Time_To_Live`
-extends the basic string store with expiration timestamps. Expiration is
-checked when a key is accessed rather than by a background deletion thread.
+[`storage.py`](./storage.py) coordinates the data-type implementations. Strings
+and TTL management are implemented in [`data_types/string.py`](./data_types/string.py).
+`Time_To_Live` extends the basic string store with expiration timestamps.
+Lists, sets, and hashes are implemented in their respective modules under
+[`data_types/`](./data_types/). Expiration is checked when a key is accessed
+rather than by a background deletion thread.
 This keeps the implementation simple while preserving the expected lazy
 expiration behavior.
 
@@ -93,7 +119,7 @@ each flushed command.
 Mini Redis is intentionally smaller than Redis itself:
 
 - The dataset is process-local and held entirely in memory.
-- Only string values are supported.
+- Hashes, lists, and sets are supported in addition to strings.
 - There is no authentication, authorization, TLS, replication, or clustering.
 - The server currently uses a fixed bind address and port in `server.py`.
 - The AOF stores plain-text commands and grows indefinitely.
@@ -108,8 +134,16 @@ improved protocol validation, AOF compaction, and automated integration tests.
 
 ```text
 server.py                 Async TCP server
-commands.py               Command handlers and dispatch
-storage.py                In-memory strings and TTL management
+commands.py               Public command dispatcher
+command_handlers/string.py String and keyspace command handlers
+command_handlers/hash.py  Hash command handlers
+command_handlers/list.py  List command handlers
+command_handlers/set.py   Set command handlers
+storage.py                Data-type storage coordinator
+data_types/string.py      Strings and TTL management
+data_types/hash.py        Hash data type
+data_types/list.py        List data type
+data_types/set.py         Set data type
 resp2_parser.py           RESP2 request parser
 persistence/aof.py        Append-only file writer
 persistence/recovery.py   Startup replay logic

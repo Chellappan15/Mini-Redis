@@ -1,1 +1,4 @@
 SET name abc
+GET name
+HSET user:42 name Arun age 25
+HSET user:42 name Arun age 25

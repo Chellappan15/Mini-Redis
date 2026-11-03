@@ -4,7 +4,7 @@ PING = b"*1\r\n$4\r\nPING\r\n"
 
 SET = b"*3\r\n$3\r\nSET\r\n$4\r\nname\r\n$3\r\nabc\r\n"
 
-GET = b"*2\r\n$3\r\nGET\r\n$7\r\nsession\r\n"
+GET = b"*2\r\n$3\r\nGET\r\n$4\r\nname\r\n"
 
 DEL = b"*2\r\n$3\r\nDEL\r\n$7\r\nsession\r\n"
 
@@ -22,14 +22,14 @@ from client_buffer import Client_Buffer
 
 async def main():
     reader, writer = await asyncio.open_connection(
-        host="192.168.0.7",
+        host="192.168.0.4",
         port=8001
     )
 
     try:
         print("Connected to server")
 
-        writer.write(PING)
+        writer.write(GET)
         await writer.drain()
         print("Sent command")
 
